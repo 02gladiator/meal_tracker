@@ -1,0 +1,104 @@
+services:
+  postgres:
+    image: postgres:15
+    container_name: meal_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 123456
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d
+
+  mongo:
+    image: mongo:7
+    container_name: meal_mongo
+    restart: always
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  auth-service:
+    build:
+      context: ./auth-service
+    container_name: auth-service
+    restart: always
+    depends_on:
+      - postgres
+    environment:
+      PORT: 8081
+      DATABASE_URL: postgres://postgres:123456@postgres:5432/auth_db?sslmode=disable
+      JWT_SECRET: secret
+    ports:
+      - "8081:8081"
+
+  catalog-service:
+    build:
+      context: ./catalog-service
+    container_name: catalog-service
+    restart: always
+    depends_on:
+      - mongo
+    environment:
+      PORT: 8082
+      MONGO_URI: mongodb://mongo:27017
+      MONGO_DB: catalog_db
+      MONGO_COLLECTION: products
+    ports:
+      - "8082:8082"
+
+  meal-service:
+    build:
+      context: ./meal-service
+    container_name: meal-service
+    restart: always
+    depends_on:
+      - postgres
+      - catalog-service
+    environment:
+      PORT: 8083
+      DATABASE_URL: postgres://postgres:123456@postgres:5432/meal_db?sslmode=disable
+      JWT_SECRET: secret
+      CATALOG_URL: http://catalog-service:8082
+    ports:
+      - "8083:8083"
+
+  analytics-service:
+    build:
+      context: ./analytics-service
+    container_name: analytics-service
+    restart: always
+    depends_on:
+      - meal-service
+    environment:
+      PORT: 8084
+      JWT_SECRET: secret
+      MEAL_URL: http://meal-service:8083
+    ports:
+      - "8084:8084"
+
+  gateway-service:
+    build:
+      context: ./gateway-service
+    container_name: gateway-service
+    restart: always
+    depends_on:
+      - auth-service
+      - catalog-service
+      - meal-service
+      - analytics-service
+    environment:
+      PORT: 8080
+      AUTH_URL: http://auth-service:8081
+      CATALOG_URL: http://catalog-service:8082
+      MEAL_URL: http://meal-service:8083
+      ANALYTICS_URL: http://analytics-service:8084
+    ports:
+      - "8080:8080"
+
+volumes:
+  postgres_data:
+  mongo_data:
