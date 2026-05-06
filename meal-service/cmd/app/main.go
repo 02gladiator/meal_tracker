@@ -10,6 +10,7 @@ import (
 	"meal-tracker/meal-service/internal/client"
 	"meal-tracker/meal-service/internal/config"
 	httpHandler "meal-tracker/meal-service/internal/handler/http"
+	"meal-tracker/meal-service/internal/messaging"
 	"meal-tracker/meal-service/internal/repository"
 	"meal-tracker/meal-service/internal/service"
 )
@@ -26,13 +27,17 @@ func main() {
 	log.Println("Connected to meal_db")
 
 	catalogClient := client.NewCatalogClient(cfg.CatalogURL)
+	mealPublisher := messaging.NewKafkaMealPublisher(cfg.KafkaBroker, cfg.KafkaTopic)
+	defer func() {
+		_ = mealPublisher.Close()
+	}()
 
 	mealRepo := repository.NewMealRepository(db)
 	mealItemRepo := repository.NewMealItemRepository(db)
 	goalRepo := repository.NewGoalRepository(db)
 
-	mealService := service.NewMealService(mealRepo, mealItemRepo, goalRepo, catalogClient)
-	goalService := service.NewGoalService(goalRepo)
+	mealService := service.NewMealService(mealRepo, mealItemRepo, goalRepo, catalogClient, mealPublisher)
+	goalService := service.NewGoalService(goalRepo, mealPublisher)
 
 	mealHandler := httpHandler.NewMealHandler(mealService)
 	goalHandler := httpHandler.NewGoalHandler(goalService)

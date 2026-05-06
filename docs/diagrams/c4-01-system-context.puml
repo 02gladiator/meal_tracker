@@ -1,0 +1,69 @@
+﻿@startuml
+skinparam backgroundColor #F7FAFC
+skinparam shadowing false
+skinparam dpi 160
+
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam ArrowColor #3B4252
+
+skinparam Rectangle {
+  BorderColor #2E3440
+  FontColor #1F2937
+  BackgroundColor #EAF2FF
+  RoundCorner 12
+}
+
+skinparam Database {
+  BorderColor #2E3440
+  FontColor #1F2937
+  BackgroundColor #E8FFF6
+  RoundCorner 12
+}
+
+skinparam Queue {
+  BorderColor #2E3440
+  FontColor #1F2937
+  BackgroundColor #FFF4E8
+  RoundCorner 12
+}
+
+skinparam Note {
+  BackgroundColor #FFFDEB
+  BorderColor #D4B106
+}
+
+skinparam Sequence {
+  LifeLineBorderColor #475569
+  LifeLineBackgroundColor #F1F5F9
+  ParticipantBorderColor #334155
+  ParticipantBackgroundColor #E6F0FF
+  ParticipantFontColor #0F172A
+  ActorBorderColor #334155
+  ActorBackgroundColor #DDEBFF
+  ArrowColor #334155
+  ArrowFontColor #0F172A
+  ActivationBorderColor #1D4ED8
+  ActivationBackgroundColor #DBEAFE
+}
+!include <C4/C4_Context>
+
+LAYOUT_LEFT_RIGHT()
+
+Person(user, "User", "Tracks meals and nutrition progress")
+Person(dev, "Dev/Operator", "Monitors system health and metrics")
+
+System(mealTracker, "Meal Tracker", "Microservice-based nutrition tracking platform")
+System_Ext(prom, "Prometheus", "Metrics collection")
+System_Ext(grafana, "Grafana", "Metrics dashboards and visualization")
+
+Rel(user, mealTracker, "Uses API", "HTTP/JSON")
+Rel(dev, grafana, "Views dashboards")
+Rel(dev, prom, "Checks targets and queries")
+Rel(mealTracker, prom, "Exposes metrics via gateway /metrics")
+Rel(prom, grafana, "Provides metrics datasource")
+
+SHOW_LEGEND()
+@enduml
+
+

@@ -1,0 +1,83 @@
+﻿@startuml
+skinparam backgroundColor #F7FAFC
+skinparam shadowing false
+skinparam dpi 160
+
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam ArrowColor #3B4252
+
+skinparam Rectangle {
+  BorderColor #2E3440
+  FontColor #1F2937
+  BackgroundColor #EAF2FF
+  RoundCorner 12
+}
+
+skinparam Database {
+  BorderColor #2E3440
+  FontColor #1F2937
+  BackgroundColor #E8FFF6
+  RoundCorner 12
+}
+
+skinparam Queue {
+  BorderColor #2E3440
+  FontColor #1F2937
+  BackgroundColor #FFF4E8
+  RoundCorner 12
+}
+
+skinparam Note {
+  BackgroundColor #FFFDEB
+  BorderColor #D4B106
+}
+
+skinparam Sequence {
+  LifeLineBorderColor #475569
+  LifeLineBackgroundColor #F1F5F9
+  ParticipantBorderColor #334155
+  ParticipantBackgroundColor #E6F0FF
+  ParticipantFontColor #0F172A
+  ActorBorderColor #334155
+  ActorBackgroundColor #DDEBFF
+  ArrowColor #334155
+  ArrowFontColor #0F172A
+  ActivationBorderColor #1D4ED8
+  ActivationBackgroundColor #DBEAFE
+}
+!include <C4/C4_Component>
+
+LAYOUT_LEFT_RIGHT()
+
+Container_Boundary(gw, "gateway-service") {
+  Component(routes, "HTTP Routes", "Gin", "Routes: /auth /products /meals /goals /summary /analytics")
+  Component(proxy, "Reverse Proxy", "httputil", "Forwards requests to backend services")
+  Component(rate, "RateLimiter Middleware", "Gin middleware", "Limits request rate per client IP")
+  Component(log, "Logging Middleware", "Gin middleware", "Request logging")
+  Component(metrics, "Metrics Middleware + Handler", "Gin middleware + /metrics", "Collects and exposes gateway metrics")
+  Component(cors, "CORS Middleware", "Gin middleware", "Adds CORS headers")
+}
+
+Container(auth, "auth-service", "Go/Gin")
+Container(catalog, "catalog-service", "Go/Gin")
+Container(meal, "meal-service", "Go/Gin")
+Container(analytics, "analytics-service", "Go/Gin")
+System_Ext(prom, "Prometheus", "Scrapes /metrics")
+
+Rel(routes, cors, "Uses")
+Rel(routes, log, "Uses")
+Rel(routes, rate, "Uses")
+Rel(routes, metrics, "Uses")
+Rel(routes, proxy, "Forwards request")
+
+Rel(proxy, auth, "Proxy HTTP")
+Rel(proxy, catalog, "Proxy HTTP")
+Rel(proxy, meal, "Proxy HTTP")
+Rel(proxy, analytics, "Proxy HTTP")
+Rel(prom, metrics, "GET /metrics")
+
+SHOW_LEGEND()
+@enduml
+
+

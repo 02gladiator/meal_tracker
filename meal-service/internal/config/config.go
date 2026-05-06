@@ -3,10 +3,12 @@ package config
 import "os"
 
 type Config struct {
-	Port       string
-	DBUrl      string
-	JWTSecret  string
-	CatalogURL string
+	Port        string
+	DBUrl       string
+	JWTSecret   string
+	CatalogURL  string
+	KafkaBroker string
+	KafkaTopic  string
 }
 
 func Load() Config {
@@ -24,6 +26,8 @@ func Load() Config {
 			"CATALOG_URL",
 			"http://localhost:8082",
 		),
+		KafkaBroker: getEnv("KAFKA_BROKER", "localhost:9092"),
+		KafkaTopic:  getEnv("KAFKA_TOPIC", "meal-events"),
 	}
 }
 

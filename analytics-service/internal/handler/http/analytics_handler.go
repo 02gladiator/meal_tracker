@@ -60,3 +60,7 @@ func (h *AnalyticsHandler) GetDailyAnalytics(c *gin.Context) {
 
 	c.JSON(http.StatusOK, result)
 }
+
+func (h *AnalyticsHandler) GetEventStatus(c *gin.Context) {
+	c.JSON(http.StatusOK, h.service.GetEventStatus())
+}

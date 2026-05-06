@@ -1,9 +1,13 @@
 package service
 
 import (
+	"context"
 	"fmt"
+	"log"
 	"math"
 	"meal-tracker/meal-service/internal/client"
+	"meal-tracker/meal-service/internal/event"
+	"meal-tracker/meal-service/internal/messaging"
 	"time"
 
 	"meal-tracker/meal-service/internal/dto"
@@ -16,6 +20,7 @@ type MealService struct {
 	itemRepo   *repository.MealItemRepository
 	goalRepo   *repository.GoalRepository
 	catalogCli *client.CatalogClient
+	publisher  messaging.MealPublisher
 }
 
 func NewMealService(
@@ -23,12 +28,14 @@ func NewMealService(
 	itemRepo *repository.MealItemRepository,
 	goalRepo *repository.GoalRepository,
 	catalogCli *client.CatalogClient,
+	publisher messaging.MealPublisher,
 ) *MealService {
 	return &MealService{
 		repo:       repo,
 		itemRepo:   itemRepo,
 		goalRepo:   goalRepo,
 		catalogCli: catalogCli,
+		publisher:  publisher,
 	}
 }
 
@@ -52,6 +59,22 @@ func (s *MealService) Create(userID int64, req dto.CreateMealRequest) (*model.Me
 	err = s.repo.Create(meal)
 	if err != nil {
 		return nil, err
+	}
+
+	if s.publisher != nil {
+		msg := event.MealCreated{
+			EventType: "meal_created",
+			MealID:    meal.ID,
+			UserID:    meal.UserID,
+			Date:      meal.MealDate.Format("2006-01-02"),
+			Type:      meal.Type,
+			CreatedAt: time.Now().UTC().Format(time.RFC3339),
+		}
+
+		if err := s.publisher.PublishMealCreated(context.Background(), msg); err != nil {
+			// For MVP we keep the main API flow stable even if broker is temporarily unavailable.
+			log.Printf("publish meal_created failed: %v", err)
+		}
 	}
 
 	return meal, nil
@@ -96,6 +119,27 @@ func (s *MealService) AddItem(userID int64, mealID int64, req dto.AddMealItemReq
 	err = s.itemRepo.Create(item)
 	if err != nil {
 		return nil, err
+	}
+
+	if s.publisher != nil {
+		msg := event.MealItemAdded{
+			EventType:   "meal_item_added",
+			MealID:      meal.ID,
+			ItemID:      item.ID,
+			UserID:      meal.UserID,
+			ProductID:   item.ProductID,
+			ProductName: item.ProductName,
+			Grams:       item.Grams,
+			Calories:    item.Calories,
+			Protein:     item.Protein,
+			Fat:         item.Fat,
+			Carbs:       item.Carbs,
+			CreatedAt:   time.Now().UTC().Format(time.RFC3339),
+		}
+
+		if err := s.publisher.PublishMealItemAdded(context.Background(), msg); err != nil {
+			log.Printf("publish meal_item_added failed: %v", err)
+		}
 	}
 
 	return item, nil
@@ -161,7 +205,7 @@ func (s *MealService) GetDailySummary(userID int64, date string) (*dto.DailySumm
 		summary.Actual.Fat += item.Fat
 		summary.Actual.Carbs += item.Carbs
 	}
-	
+
 	goal, err := s.goalRepo.GetByUserID(userID)
 	if err == nil {
 		summary.Goal = &dto.MacroSummary{

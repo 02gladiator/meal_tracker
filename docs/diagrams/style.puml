@@ -1,0 +1,48 @@
+' Unified visual style for all project diagrams
+skinparam backgroundColor #F7FAFC
+skinparam shadowing false
+skinparam dpi 160
+
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam ArrowColor #3B4252
+
+skinparam Rectangle {
+  BorderColor #2E3440
+  FontColor #1F2937
+  BackgroundColor #EAF2FF
+  RoundCorner 12
+}
+
+skinparam Database {
+  BorderColor #2E3440
+  FontColor #1F2937
+  BackgroundColor #E8FFF6
+  RoundCorner 12
+}
+
+skinparam Queue {
+  BorderColor #2E3440
+  FontColor #1F2937
+  BackgroundColor #FFF4E8
+  RoundCorner 12
+}
+
+skinparam Note {
+  BackgroundColor #FFFDEB
+  BorderColor #D4B106
+}
+
+skinparam Sequence {
+  LifeLineBorderColor #475569
+  LifeLineBackgroundColor #F1F5F9
+  ParticipantBorderColor #334155
+  ParticipantBackgroundColor #E6F0FF
+  ParticipantFontColor #0F172A
+  ActorBorderColor #334155
+  ActorBackgroundColor #DDEBFF
+  ArrowColor #334155
+  ArrowFontColor #0F172A
+  ActivationBorderColor #1D4ED8
+  ActivationBackgroundColor #DBEAFE
+}

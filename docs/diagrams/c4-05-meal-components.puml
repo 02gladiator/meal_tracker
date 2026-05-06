@@ -1,0 +1,81 @@
+﻿@startuml
+skinparam backgroundColor #F7FAFC
+skinparam shadowing false
+skinparam dpi 160
+
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam ArrowColor #3B4252
+
+skinparam Rectangle {
+  BorderColor #2E3440
+  FontColor #1F2937
+  BackgroundColor #EAF2FF
+  RoundCorner 12
+}
+
+skinparam Database {
+  BorderColor #2E3440
+  FontColor #1F2937
+  BackgroundColor #E8FFF6
+  RoundCorner 12
+}
+
+skinparam Queue {
+  BorderColor #2E3440
+  FontColor #1F2937
+  BackgroundColor #FFF4E8
+  RoundCorner 12
+}
+
+skinparam Note {
+  BackgroundColor #FFFDEB
+  BorderColor #D4B106
+}
+
+skinparam Sequence {
+  LifeLineBorderColor #475569
+  LifeLineBackgroundColor #F1F5F9
+  ParticipantBorderColor #334155
+  ParticipantBackgroundColor #E6F0FF
+  ParticipantFontColor #0F172A
+  ActorBorderColor #334155
+  ActorBackgroundColor #DDEBFF
+  ArrowColor #334155
+  ArrowFontColor #0F172A
+  ActivationBorderColor #1D4ED8
+  ActivationBackgroundColor #DBEAFE
+}
+!include <C4/C4_Component>
+
+LAYOUT_LEFT_RIGHT()
+
+Container_Boundary(mealSvc, "meal-service") {
+  Component(mealHandler, "MealHandler", "Gin handler", "POST /meals, POST /meals/:id/items and more")
+  Component(goalHandler, "GoalHandler", "Gin handler", "PUT /goals, GET /goals")
+  Component(mealService, "MealService", "Service", "Meal domain business logic")
+  Component(goalService, "GoalService", "Service", "Goal domain business logic")
+  Component(catalogClient, "CatalogClient", "HTTP client", "Fetches product data from catalog-service")
+  Component(repos, "Repositories", "SQL repositories", "Accesses meals, meal_items, nutrition_goals")
+  Component(pub, "Kafka Publisher", "kafka-go", "Publishes meal_created, goal_updated, meal_item_added")
+}
+
+Container(catalog, "catalog-service", "Go/Gin")
+ContainerDb(pg, "PostgreSQL meal_db", "PostgreSQL")
+ContainerQueue(kafka, "Redpanda", "Kafka API")
+
+Rel(mealHandler, mealService, "Calls")
+Rel(goalHandler, goalService, "Calls")
+Rel(mealService, repos, "Reads/writes")
+Rel(goalService, repos, "Reads/writes")
+Rel(mealService, catalogClient, "GetProductByID")
+Rel(catalogClient, catalog, "HTTP /products/:id")
+Rel(repos, pg, "SQL")
+Rel(mealService, pub, "Publishes events")
+Rel(goalService, pub, "Publishes events")
+Rel(pub, kafka, "Kafka topic: meal-events")
+
+SHOW_LEGEND()
+@enduml
+
+

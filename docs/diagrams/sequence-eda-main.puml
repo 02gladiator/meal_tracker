@@ -1,0 +1,123 @@
+﻿@startuml
+skinparam backgroundColor #F7FAFC
+skinparam shadowing false
+skinparam dpi 160
+
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam ArrowColor #3B4252
+
+skinparam Rectangle {
+  BorderColor #2E3440
+  FontColor #1F2937
+  BackgroundColor #EAF2FF
+  RoundCorner 12
+}
+
+skinparam Database {
+  BorderColor #2E3440
+  FontColor #1F2937
+  BackgroundColor #E8FFF6
+  RoundCorner 12
+}
+
+skinparam Queue {
+  BorderColor #2E3440
+  FontColor #1F2937
+  BackgroundColor #FFF4E8
+  RoundCorner 12
+}
+
+skinparam Note {
+  BackgroundColor #FFFDEB
+  BorderColor #D4B106
+}
+
+skinparam Sequence {
+  LifeLineBorderColor #475569
+  LifeLineBackgroundColor #F1F5F9
+  ParticipantBorderColor #334155
+  ParticipantBackgroundColor #E6F0FF
+  ParticipantFontColor #0F172A
+  ActorBorderColor #334155
+  ActorBackgroundColor #DDEBFF
+  ArrowColor #334155
+  ArrowFontColor #0F172A
+  ActivationBorderColor #1D4ED8
+  ActivationBackgroundColor #DBEAFE
+}
+title Sequence: Main EDA Flow (meal_created + goal_updated + meal_item_added)
+
+actor User
+participant Gateway as G
+participant "Meal Service" as M
+participant "Catalog Service" as C
+database "PostgreSQL meal_db" as DB
+queue "Redpanda (Kafka)" as K
+participant "Analytics Service" as A
+
+User -> G: POST /meals
+activate G
+G -> M: POST /meals
+activate M
+M -> DB: INSERT meal
+activate DB
+deactivate DB
+M -> K: publish meal_created
+activate K
+K --> A: consume meal_created
+activate A
+deactivate A
+deactivate K
+deactivate M
+deactivate G
+
+User -> G: PUT /goals
+activate G
+G -> M: PUT /goals
+activate M
+M -> DB: UPSERT nutrition_goal
+activate DB
+deactivate DB
+M -> K: publish goal_updated
+activate K
+K --> A: consume goal_updated
+activate A
+deactivate A
+deactivate K
+deactivate M
+deactivate G
+
+User -> G: POST /meals/:id/items
+activate G
+G -> M: POST /meals/:id/items
+activate M
+M -> C: GET /products/:id
+activate C
+C --> M: product data
+deactivate C
+M -> DB: INSERT meal_item
+activate DB
+deactivate DB
+M -> K: publish meal_item_added
+activate K
+K --> A: consume meal_item_added
+activate A
+deactivate A
+deactivate K
+deactivate M
+deactivate G
+
+User -> G: GET /analytics/events/status
+activate G
+G -> A: GET /analytics/events/status
+A -> A: Read in-memory counters
+activate A
+A --> G: counters + last events
+deactivate A
+G --> User: JSON response
+deactivate G
+
+@enduml
+
+

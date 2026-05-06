@@ -1,4 +1,28 @@
 services:
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v24.2.15
+    container_name: meal_redpanda
+    restart: always
+    command:
+      - redpanda
+      - start
+      - --overprovisioned
+      - --smp
+      - "1"
+      - --memory
+      - "512M"
+      - --reserve-memory
+      - "0M"
+      - --node-id
+      - "0"
+      - --check=false
+      - --kafka-addr
+      - PLAINTEXT://0.0.0.0:9092
+      - --advertise-kafka-addr
+      - PLAINTEXT://redpanda:9092
+    ports:
+      - "9092:9092"
+
   postgres:
     image: postgres:15
     container_name: meal_postgres
@@ -21,6 +45,40 @@ services:
     volumes:
       - mongo_data:/data/db
 
+  redis:
+    image: redis:7
+    container_name: meal_redis
+    restart: always
+    ports:
+      - "6379:6379"
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: meal_prometheus
+    restart: always
+    depends_on:
+      - gateway-service
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./deploy/monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: meal_grafana
+    restart: always
+    depends_on:
+      - prometheus
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - ./deploy/monitoring/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./deploy/monitoring/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./deploy/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+
   auth-service:
     build:
       context: ./auth-service
@@ -42,11 +100,15 @@ services:
     restart: always
     depends_on:
       - mongo
+      - redis
     environment:
       PORT: 8082
       MONGO_URI: mongodb://mongo:27017
       MONGO_DB: catalog_db
       MONGO_COLLECTION: products
+      REDIS_ADDR: redis:6379
+      REDIS_DB: 0
+      REDIS_TTL_SECONDS: 300
     ports:
       - "8082:8082"
 
@@ -58,11 +120,14 @@ services:
     depends_on:
       - postgres
       - catalog-service
+      - redpanda
     environment:
       PORT: 8083
       DATABASE_URL: postgres://postgres:123456@postgres:5432/meal_db?sslmode=disable
       JWT_SECRET: secret
       CATALOG_URL: http://catalog-service:8082
+      KAFKA_BROKER: redpanda:9092
+      KAFKA_TOPIC: meal-events
     ports:
       - "8083:8083"
 
@@ -73,10 +138,14 @@ services:
     restart: always
     depends_on:
       - meal-service
+      - redpanda
     environment:
       PORT: 8084
       JWT_SECRET: secret
       MEAL_URL: http://meal-service:8083
+      KAFKA_BROKER: redpanda:9092
+      KAFKA_TOPIC: meal-events
+      KAFKA_GROUP_ID: analytics-service
     ports:
       - "8084:8084"
 
@@ -96,6 +165,7 @@ services:
       CATALOG_URL: http://catalog-service:8082
       MEAL_URL: http://meal-service:8083
       ANALYTICS_URL: http://analytics-service:8084
+      RATE_LIMIT_RPM: 100
     ports:
       - "8080:8080"
 

@@ -1,6 +1,9 @@
 package config
 
-import "os"
+import (
+	"os"
+	"strconv"
+)
 
 type Config struct {
 	Port         string
@@ -8,6 +11,7 @@ type Config struct {
 	CatalogURL   string
 	MealURL      string
 	AnalyticsURL string
+	RateLimitRPM int
 }
 
 func Load() Config {
@@ -17,6 +21,7 @@ func Load() Config {
 		CatalogURL:   getEnv("CATALOG_URL", "http://localhost:8082"),
 		MealURL:      getEnv("MEAL_URL", "http://localhost:8083"),
 		AnalyticsURL: getEnv("ANALYTICS_URL", "http://localhost:8084"),
+		RateLimitRPM: getEnvInt("RATE_LIMIT_RPM", 100),
 	}
 }
 
@@ -28,4 +33,18 @@ func getEnv(key string, fallback string) string {
 	}
 
 	return value
+}
+
+func getEnvInt(key string, fallback int) int {
+	value := os.Getenv(key)
+	if value == "" {
+		return fallback
+	}
+
+	parsed, err := strconv.Atoi(value)
+	if err != nil || parsed <= 0 {
+		return fallback
+	}
+
+	return parsed
 }

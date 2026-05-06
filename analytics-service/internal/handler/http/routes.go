@@ -12,6 +12,7 @@ func RegisterRoutes(router *gin.Engine, jwtSecret string, analyticsHandler *Anal
 			"status": "ok",
 		})
 	})
+	router.GET("/analytics/events/status", analyticsHandler.GetEventStatus)
 
 	protected := router.Group("/")
 	protected.Use(middleware.AuthMiddleware(jwtSecret))

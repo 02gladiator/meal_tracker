@@ -15,6 +15,11 @@ func main() {
 	router := gin.Default()
 	router.RedirectTrailingSlash = false
 	router.RedirectFixedPath = false
+	router.Use(httpHandler.CORSMiddleware())
+	router.Use(httpHandler.GatewayLogger())
+	router.Use(httpHandler.RateLimitMiddleware(cfg.RateLimitRPM))
+	router.Use(httpHandler.MetricsMiddleware())
+	httpHandler.RegisterMetricsRoute(router)
 
 	httpHandler.RegisterRoutes(
 		router,
